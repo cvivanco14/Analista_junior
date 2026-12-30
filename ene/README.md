@@ -28,7 +28,7 @@ python ene/Code/minuta_ene.py --via-excel                 # cortafuego: descarga
 | `ajuste_estacional.xlsx` | `SA`: tasa de desocupación, FT, ocupados y desocupados desestacionalizados (total, H, M); desde la columna R, tasas de participación y de ocupación desestacionalizadas por la minuta (X-13) |
 | `categoria_cise.xlsx` / `categoria_ciso.xlsx` | `Categoria` / `Categoria_CISO`: categoría ocupacional (CISE-93 desde 2010; CISE-18 desde 2020) |
 | `rama.xlsx` | `Rama`: ocupados por rama (CIIU, 22 sectores) |
-| `informalidad_tasas.xlsx` | `Informalidad`: tasa de informalidad, formales e informales |
+| `informalidad_ciso_tasas.xlsx` / `informalidad_ciso_experimental.xlsx` | `Informalidad`: tasa de informalidad, formales e informales. Medición oficial del INE desde el 30-12-2026 (CISO-18, OIT 2023), desde 2020; 2017-2020 con la serie experimental, que empalma. No comparable con la anterior (CISE-93) |
 | `horas.xlsx` | `Horas`: horas efectivas y habituales |
 | `ocupados_ausentes.xlsx` | `Ausentes`: ocupados ausentes |
 | `complementarios.xlsx` | `Complementarios`: subocupación horaria, fuerza de trabajo potencial y tasas combinadas (SU1-SU4) |

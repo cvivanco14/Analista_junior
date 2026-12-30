@@ -375,7 +375,9 @@ def leeme(lb, t, fuente_sa=""):
         "Categoria_CISO": "Ocupados según situación en la ocupación (CISO-18), desde 2020 (incluye contratistas "
                           "dependientes).",
         "Rama": "Ocupados según rama de actividad económica (CIIU Rev.4 CL), desde 2013.",
-        "Informalidad": "Ocupados formales e informales y tasa de ocupación informal, desde jul-sep 2017.",
+        "Informalidad": "Ocupados formales e informales y tasa de ocupación informal, desde jul-sep 2017. Medición oficial del "
+                        "INE desde dic-2026 (CISO-18, OIT 2023); antes de ene-mar 2020, serie experimental del INE. No es "
+                        "comparable con la serie anterior (CISE-93).",
         "Horas": "Ocupados por tramo de horas, tiempo parcial y promedios de horas efectivas y habituales.",
         "Ausentes": "Ocupados presentes y ausentes.",
         "Complementarios": "Indicadores complementarios: fuerza de trabajo potencial, presión laboral y SU1 a SU4.",

@@ -46,7 +46,9 @@ URLS = {
     "ocupados_ausentes.xlsx": _ENE + "ocupados_ausentes.xlsx?sfvrsn=825be7ba_216",
     "complementarios.xlsx": _ENE + "complementarios.xlsx?sfvrsn=513dfbba_205",
     "comparacion_ene_rraa.xlsx": _ENE + "comparacion_ene_rraa.xlsx?sfvrsn=3213707b_206",
-    "informalidad_tasas.xlsx": _INF + "informalidad_tasas.xlsx?sfvrsn=cbf364e1_225",
+    # medición oficial vigente desde el 30-12-2026 (CISO-18, estándar OIT 2023); la experimental la extiende a 2017-2020
+    "informalidad_ciso_tasas.xlsx": _INF + "informalidad_ciso_tasas.xlsx?sfvrsn=491c2de2_5",
+    "informalidad_ciso_experimental.xlsx": _INF + "informalidad_ciso_experimental.xlsx?sfvrsn=af0f1d4a_5",
 }
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
@@ -163,7 +165,7 @@ def _columna(df, claves, excluir=(), archivo=""):
 
 
 # Series: (archivo, hoja, [(nombre corto, claves, excluir)], sufijo, factor). El nombre corto + sufijo es la
-# columna en el panel y en Base_ENE.xlsx.
+# columna en el panel y en Base_ENE.xlsx. Si archivo es una tupla, se empalman en el tiempo (manda el primero).
 _IND = [
     ("PET", ("edad de trabajar",), ()),
     ("Fuerza de trabajo", ("fuerza de trabajo", "total"), ("fuera",)),
@@ -294,7 +296,7 @@ FUENTES = {
     "Categoria": [("categoria_cise.xlsx", "AS", CATEGORIAS_CISE, "", 1)],
     "Categoria_CISO": [("categoria_ciso.xlsx", "AS", CATEGORIAS_CISO, "", 1)],
     "Rama": [("rama.xlsx", "AS", [(c, k, ()) for c, k, _ in RAMAS], "", 1)],
-    "Informalidad": [("informalidad_tasas.xlsx", "AS", _INFORMALIDAD, "", 1)],
+    "Informalidad": [(("informalidad_ciso_tasas.xlsx", "informalidad_ciso_experimental.xlsx"), "AS", _INFORMALIDAD, "", 1)],
     "Horas": [("horas.xlsx", "AS", _HORAS, "", 1)],
     "Ausentes": [("ocupados_ausentes.xlsx", "nacional", _AUSENTES, "", 1)],
     "Complementarios": [("complementarios.xlsx", "AS", _COMPLEMENTARIOS, "", 1)],
@@ -303,7 +305,7 @@ FUENTES = {
 UNIDADES = {   # unidad de cada hoja (Léeme y encabezados)
     "Indicadores": "miles de personas; tasas en %", "SA": "tasas en %; niveles en miles de personas",
     "Categoria": "miles de personas (CISE-93)", "Categoria_CISO": "miles de personas (CISO-18, desde 2020)",
-    "Rama": "miles de personas (CIIU Rev.4 CL, desde 2013)", "Informalidad": "miles de personas; tasas en %",
+    "Rama": "miles de personas (CIIU Rev.4 CL, desde 2013)", "Informalidad": "miles de personas; tasas en % (medición oficial CISO-18)",
     "Horas": "miles de personas; horas semanales promedio", "Ausentes": "miles de personas",
     "Complementarios": "miles de personas; tasas en %", "Cotizantes": "miles de personas (dependientes)",
 }
@@ -317,16 +319,21 @@ def cargar(descarga=True):
     datos = {}
     for hoja, fuentes in FUENTES.items():
         partes = []
-        for archivo, hoja_ine, series, sufijo, factor in fuentes:
-            try:
-                tab = leer_tabulado(archivo, hoja_ine)
-                cols = {_columna(tab, claves, excluir, f"{archivo}/{hoja_ine}"): nombre + sufijo
-                        for nombre, claves, excluir in series}
-                partes.append(tab[list(cols)].rename(columns=cols) * factor)
-            except FileNotFoundError:
-                print(f"  ❌ Falta {archivo} en Inputs.")
-            except Exception as e:  # noqa: BLE001
-                print(f"  ❌ {archivo}/{hoja_ine}: {type(e).__name__}: {e}")
+        for archivos, hoja_ine, series, sufijo, factor in fuentes:
+            tramo = None
+            for archivo in (archivos if isinstance(archivos, tuple) else (archivos,)):
+                try:
+                    tab = leer_tabulado(archivo, hoja_ine)
+                    cols = {_columna(tab, claves, excluir, f"{archivo}/{hoja_ine}"): nombre + sufijo
+                            for nombre, claves, excluir in series}
+                    nuevo = (tab[list(cols)].rename(columns=cols) * factor).dropna(how="all")
+                    tramo = nuevo if tramo is None else pd.concat([nuevo[~nuevo.index.isin(tramo.index)], tramo]).sort_index()
+                except FileNotFoundError:
+                    print(f"  ❌ Falta {archivo} en Inputs.")
+                except Exception as e:  # noqa: BLE001
+                    print(f"  ❌ {archivo}/{hoja_ine}: {type(e).__name__}: {e}")
+            if tramo is not None:
+                partes.append(tramo)
         datos[hoja] = pd.concat(partes, axis=1).sort_index() if partes else pd.DataFrame()
         if partes:
             d = datos[hoja].dropna(how="all")

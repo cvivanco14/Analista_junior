@@ -86,11 +86,11 @@ GLOSARIO = [
                          "(promedio de los últimos tres meses)."),
     ("Ocupados", "todas las personas en edad de trabajar que durante la semana de referencia dedicaron al menos una "
                  "hora a alguna actividad para producir bienes o servicios a cambio de una remuneración o beneficios."),
-    ("Ocupación informal", "comprende a todos los trabajadores dependientes que carecen de acceso al sistema de "
-                           "seguridad social (pensión y salud) por concepto de su vínculo laboral. Para los "
-                           "trabajadores independientes, se considera que poseen una ocupación informal si la "
-                           "empresa, negocio o actividad que desarrollan pertenece al sector informal. Los familiares "
-                           "no remunerados son todos clasificados como informales."),
+    ("Ocupación informal", "ocupados cuyo puesto de trabajo principal no cuenta con acceso efectivo a la seguridad "
+                           "social. Es la medición oficial del INE desde el 30 de diciembre de 2026 (estándar OIT 2023, "
+                           "CISO-18): quienes emiten boleta de honorarios pasan a ser formales. Su nivel es menor que el de "
+                           "la serie anterior y no se debe comparar con ella. Antes de ene-mar 2020 se usa la serie "
+                           "experimental del INE, que empalma con la oficial."),
     ("Población en edad de trabajar (PET)", "población actualmente residente en el país de 15 años y más."),
     ("Tasa de desocupación", "desocupados / fuerza de trabajo × 100."),
     ("Tasa de ocupación", "ocupados / PET × 100."),
@@ -830,6 +830,12 @@ class Minuta:
         self.t = self.I["Ocupados"].dropna().index.max()
         self.ant = self.t - pd.DateOffset(months=1)
         self.a12 = self.t - pd.DateOffset(months=12)
+        # si un archivo no se actualizó (el INE cambió el enlace o aún no lo publica), avisar en vez de fallar más adelante
+        atrasadas = [f"{h} (llega a {etiqueta_trimestre(datos[h].dropna(how='all').index.max())})"
+                     for h in ("SA", "Categoria", "Rama", "Informalidad", "Horas") if datos[h].dropna(how="all").index.max() < self.t]
+        if atrasadas:
+            sys.exit(f"El INE ya publicó {etiqueta_trimestre(self.t)}, pero no llegó el dato nuevo de: {', '.join(atrasadas)}. "
+                     "Puede que el INE haya cambiado el enlace (URLS en datos_ene.py) o que aún no publique ese archivo.")
         self.trim = etiqueta_trimestre(self.t, largo=True)            # 'agosto-octubre 2026'
         self.trim_c = etiqueta_trimestre(self.t)                      # 'ago-oct 2026'
         self.expectativa = expectativa
@@ -939,7 +945,7 @@ class Minuta:
                                      ("La única categoría",), "ninguna categoría")
         b.append(f"Por categoría ocupacional, {f1[0].lower()}{f1[1:]} {f2}")
         ti = self.v(self.INF, "Tasa de informalidad")
-        b.append(f"<b>En cuanto a la informalidad, la tasa se ubicó en {pct(ti)}, variando "
+        b.append(f"<b>En cuanto a la informalidad (nueva medición oficial del INE), la tasa se ubicó en {pct(ti)}, variando "
                  f"{sgn(self.dif(self.INF, 'Tasa de informalidad'))} pp a/a y "
                  f"{sgn(self.dif(self.INF, 'Tasa de informalidad', 1))} pp t/t.</b> Los ocupados informales "
                  f"variaron {sgn(self.var(self.INF, 'Informales'))}% a/a ({personas_s(self.dif(self.INF, 'Informales'))}) "
@@ -1006,7 +1012,7 @@ class Minuta:
                f"{CAT_FLASH[alza]} ({mil(cat[alza], True)}) y {'la caída' if cat[baja] < 0 else 'el menor aumento'} de "
                f"{CAT_FLASH[baja]} ({mil(cat[baja], True)}).")
         ti = self.v(self.INF, "Tasa de informalidad")
-        f4 = (f"La tasa de informalidad se ubicó en {pct(ti)} ({sgn(self.dif(self.INF, 'Tasa de informalidad'))} pp a/a): "
+        f4 = (f"La tasa de informalidad (nueva medición oficial) se ubicó en {pct(ti)} ({sgn(self.dif(self.INF, 'Tasa de informalidad'))} pp a/a): "
               f"los ocupados informales {verbo(self.var(self.INF, 'Informales'), 'crecieron', 'cayeron', 'no variaron')} "
               f"{pct(abs(self.var(self.INF, 'Informales')))} a/a y los formales "
               f"{verbo(self.var(self.INF, 'Formales'), 'crecieron', 'cayeron', 'no variaron')} "
